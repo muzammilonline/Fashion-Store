@@ -64,6 +64,60 @@ export async function getProducts({
   return rows.map(toProduct);
 }
 
+const MAX_QUERY_LENGTH = 100;
+const MAX_QUERY_TERMS = 8;
+
+/** Lowercase, strip accents, collapse whitespace, cap length. */
+export function normalizeSearchQuery(value: string) {
+  return value
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_QUERY_LENGTH);
+}
+
+/**
+ * Search name, description and category. Every term must match somewhere
+ * (a trailing plural "s" is optional); products matching more terms in their
+ * name rank first.
+ *
+ * Deliberately not "use cache": queries are free-form user input, so caching
+ * per query would grow the cache without bound. It filters the cached
+ * catalogue in memory instead, which suits a catalogue of this size. Move
+ * this to a database query (Postgres full-text search) once it grows to
+ * thousands of products.
+ */
+export async function searchProducts(query: string): Promise<Product[]> {
+  const terms = normalizeSearchQuery(query)
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, MAX_QUERY_TERMS);
+  if (terms.length === 0) return [];
+
+  const matches = (text: string, term: string) =>
+    text.includes(term) ||
+    (term.length > 3 && term.endsWith("s") && text.includes(term.slice(0, -1)));
+
+  const scored = (await getProducts()).flatMap((product) => {
+    const name = normalizeSearchQuery(product.name);
+    const haystack = normalizeSearchQuery(
+      [
+        product.name,
+        product.description,
+        product.category.name,
+        product.category.slug,
+      ].join(" "),
+    );
+    if (!terms.every((term) => matches(haystack, term))) return [];
+    const score = terms.filter((term) => matches(name, term)).length;
+    return [{ product, score }];
+  });
+
+  return scored.sort((a, b) => b.score - a.score).map(({ product }) => product);
+}
+
 export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheTag("categories");

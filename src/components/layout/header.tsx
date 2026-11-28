@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { Search, ShoppingBag } from "lucide-react";
 
 import { siteConfig } from "@/config/site";
 
@@ -27,7 +27,10 @@ export function Header() {
           {siteConfig.name}
         </Link>
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-5">
+          <Link href="/search" aria-label="Search">
+            <Search className="size-5" strokeWidth={1.25} aria-hidden />
+          </Link>
           <ShoppingBag
             className="size-5"
             strokeWidth={1.25}
