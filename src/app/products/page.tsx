@@ -32,11 +32,15 @@ async function ProductListing({
   const { category } = await searchParams;
   const categorySlug = typeof category === "string" ? category : undefined;
 
-  const [categories, products] = await Promise.all([
-    getCategories(),
-    getProducts({ categorySlug }),
-  ]);
+  // Only known slugs reach the cached product query. Passing raw ?category=
+  // through would create a new cache entry (and a DB query) for every
+  // arbitrary string a visitor or bot sends.
+  const categories = await getCategories();
   const active = categories.find((c) => c.slug === categorySlug);
+  const products =
+    categorySlug && !active
+      ? []
+      : await getProducts({ categorySlug: active?.slug });
 
   return (
     <>
