@@ -19,21 +19,21 @@ export const featuredCollections: Collection[] = [
     title: "Women",
     description: "Romantic volumes and fluid silhouettes.",
     image: unsplash("1581044777550-4cfa60707c03"),
-    href: "/products?category=women",
+    href: "/collections/women",
   },
   {
     slug: "men",
     title: "Men",
     description: "Leather outerwear and modern tailoring.",
     image: unsplash("1487222477894-8943e31ef7b2"),
-    href: "/products?category=men",
+    href: "/collections/men",
   },
   {
     slug: "bags",
     title: "Handbags",
     description: "Top handles, totes and woven leather.",
     image: unsplash("1590874103328-eac38a683ce7"),
-    href: "/products?category=bags",
+    href: "/collections/bags",
   },
 ];
 
@@ -51,7 +51,7 @@ export const campaign = {
   title: "Sharp Lines",
   image: unsplash("1507679799987-c73779587ccf"),
   imageAlt: "Man buttoning a navy suit jacket",
-  href: "/products?category=men",
+  href: "/collections/men",
 };
 
 export const services = [
