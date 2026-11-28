@@ -1,13 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { AddToBag } from "@/components/product/add-to-bag";
 import { formatPrice } from "@/lib/utils";
 import type { Product } from "@/types";
 
 // Product detail pages don't exist yet, so cards link to the listing.
 // Text aligns flush with the image edge; "New" follows the price (not
 // right-aligned, which collides with the next card in tight mobile columns).
+// The add-to-bag form sits outside the link (no buttons inside anchors).
 export function ProductCard({ product }: { product: Product }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <ProductCardLink product={product} />
+      <AddToBag productId={product.id} soldOut={product.stockQuantity === 0} />
+    </div>
+  );
+}
+
+function ProductCardLink({ product }: { product: Product }) {
   return (
     <Link href="/products" className="group flex flex-col gap-4">
       <div className="media-frame aspect-product">

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Search, ShoppingBag } from "lucide-react";
+import { Search } from "lucide-react";
 
+import { BagLink } from "@/components/layout/bag-link";
 import { siteConfig } from "@/config/site";
 
 // Three-column header: navigation left, centered wordmark, actions right.
@@ -31,11 +32,7 @@ export function Header() {
           <Link href="/search" aria-label="Search">
             <Search className="size-5" strokeWidth={1.25} aria-hidden />
           </Link>
-          <ShoppingBag
-            className="size-5"
-            strokeWidth={1.25}
-            aria-label="Shopping bag"
-          />
+          <BagLink />
         </div>
       </div>
     </header>

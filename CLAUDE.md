@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early-stage ecommerce storefront (Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4). Intentionally minimal: there is no authentication, payments, cart logic, or admin yet. Don't add those unless asked. The catalogue (products, categories, stock) is in PostgreSQL (Neon) via Drizzle ORM. Orders, carts, variants, warehouses, reviews and wishlists are deliberately out of scope for now.
+Early-stage ecommerce storefront (Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS v4). Intentionally minimal: there is no authentication or admin yet. Don't add those unless asked. The catalogue (products, categories, stock) and orders are in PostgreSQL (Neon) via Drizzle ORM. Guest checkout uses a cookie cart and Stripe-hosted Checkout (see "Checkout" below). Variants, warehouses, reviews and wishlists are deliberately out of scope for now.
 
 ## Commands
 
@@ -43,6 +43,19 @@ On this machine, `node`/`npm` may not be on the shell PATH even though Node is i
 - `src/config/site.ts` (`siteConfig`) is the single source for store name, description, and nav links. The header, footer, home page, and metadata all read from it, so rename the store there.
 - `src/lib/utils.ts`: `cn()` (clsx + tailwind-merge) for composing class names; `formatPrice()` expects prices in **minor units (cents)**, matching the `Product.price` convention in `src/types/index.ts` and the `products.price_cents` integer column.
 - Database: `src/db/schema.ts` holds the tables (`categories` 1→N `products`; stock is the `products.stock_quantity` column, with CHECKs that keep price and stock ≥ 0). `src/db/index.ts` is the `server-only` Neon HTTP client. UI code imports only from `src/db/queries.ts`, whose functions are `"use cache"` + `cacheTag("products" | "categories")` + `cacheLife("hours")` and return the `Product`/`Category` shapes from `src/types`. Add new reads there in the same way. Exception: never cache per free-text user input (unbounded cache keys). `searchProducts()` (used by `/search?q=`) filters the cached `getProducts()` catalogue in memory instead; switch it to Postgres full-text search once the catalogue reaches thousands of products. A future write path should call `updateTag(...)`. `src/db/seed.ts` builds its own client because `server-only` can't load outside Next.
+- Checkout (Stripe):
+  - The cart cookie (`src/lib/cart.ts`) holds only product IDs and quantities. It's validated on every read and never trusted for prices.
+  - `startCheckout` (`src/app/cart/actions.ts`) calls `reserveOrder` (`src/lib/orders.ts`). In one transaction that locks the product rows, checks stock, creates a `pending` order with price snapshots in `order_items`, and decrements stock.
+  - It then creates a Checkout Session from those snapshots (inline `price_data`; no Stripe Products/Prices are synced) that expires in about 31 minutes.
+  - Stripe owns payment collection, email and shipping-address capture, and session expiry.
+  - All order writes live in `src/lib/orders.ts`. Each status change is a guarded `UPDATE ... WHERE status IN (...)`, and stock is released at most once (`stock_released_at`).
+  - `/api/stripe/webhook` is the only writer of payment and order state. It verifies the signature on the raw body. It handles only `checkout.session.completed`, `.async_payment_succeeded`, `.async_payment_failed` and `.expired`. It records each event ID in `stripe_events` in the same transaction as `applyCheckoutEvent`, so duplicate deliveries are no-ops.
+  - Redirect pages never change order state. `/checkout/success` is read-only: it shows the recorded status and refreshes while it's `pending`. `/checkout/cancel` only asks Stripe to expire the session, and the `expired` webhook releases the stock.
+  - Amount or currency mismatches set `needs_review` instead of `paid`.
+  - Writes use `src/db/tx.ts` (Neon WebSocket Pool, which supports interactive transactions). Reads stay on the HTTP client.
+  - After stock changes: `updateTag("products")` in Server Actions, `revalidateTag("products", { expire: 0 })` in Route Handlers.
+  - Env vars: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SITE_URL`.
+  - Local webhooks: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 - Imports use the `@/*` → `src/*` alias.
 - Icons come from `lucide-react`, used at `strokeWidth={1.25}`.
 - Homepage copy/imagery lives in `src/data/home.ts`. Its collection links use category slugs (`/products?category=…`) that must match seeded categories. Homepage sections are in `src/components/home/`, composed by `src/app/page.tsx`. `/products` reads `?category=` inside `<Suspense>` and lists from the DB. There are no product detail pages yet, so cards link to `/products`.
