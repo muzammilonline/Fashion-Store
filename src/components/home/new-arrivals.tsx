@@ -19,7 +19,7 @@ export async function NewArrivals() {
         </div>
         <div className="mt-12 flex justify-center md:mt-16">
           <ButtonLink
-            href="/products"
+            href="/new-arrivals"
             variant="secondary"
             className="w-full sm:w-auto"
           >
