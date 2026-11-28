@@ -1,0 +1,379 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Design tokens
+   Monochrome, editorial, sharp-edged. Imagery carries the colour; the UI
+   stays black, white and grey so it never competes with product.
+   ========================================================================== */
+
+@theme {
+  /* Colour: ink on paper, one neutral surface, hairline borders. */
+  --color-background: #ffffff;
+  --color-foreground: #000000;
+  --color-ink-soft: #333333; /* hover state for solid black controls */
+  --color-muted: #666666; /* secondary text, 5.7:1 on white */
+  --color-surface: #f5f5f5; /* behind product imagery, skeletons */
+  --color-border: #e5e5e5; /* hairlines and dividers */
+  --color-border-strong: #000000; /* outlined controls, active states */
+  --color-danger: #b3141d; /* errors, sale prices */
+  --color-success: #1d6b3a;
+
+  /* Corners: sharp everywhere. Only rounded-none / rounded-full remain. */
+  --radius-*: initial;
+
+  /* Type scale: fluid display sizes; UI text stays small and tracked. */
+  --text-display: clamp(2.5rem, 1.5rem + 4.5vw, 5.5rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.01em;
+  --text-headline: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  --text-headline--line-height: 1.1;
+  --text-title: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  --text-title--line-height: 1.25;
+
+  --tracking-label: 0.08em;
+  --tracking-eyebrow: 0.16em;
+
+  /* Media */
+  --aspect-product: 4 / 5;
+  --aspect-editorial: 3 / 4;
+
+  /* Containers */
+  --container-site: 100rem; /* 1600px: wide, image-led layouts */
+  --container-prose: 40rem; /* readable line length for copy */
+
+  /* Motion: slow, soft, no bounce. */
+  --ease-luxe: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --default-transition-duration: 250ms;
+  --default-transition-timing-function: var(--ease-luxe);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Responsive layout tokens (values change per breakpoint in :root below).
+     Exposes classes like px-gutter, h-header, top-header, py-section. */
+  --spacing-gutter: var(--gutter);
+  --spacing-header: var(--header-height);
+  --spacing-section: var(--section-space);
+}
+
+/* Breakpoints follow Tailwind defaults: md = 48rem, xl = 80rem. */
+:root {
+  --gutter: 1rem;
+  --header-height: 3.5rem;
+  --section-space: 3.5rem;
+}
+
+@media (width >= 48rem) {
+  :root {
+    --gutter: 2rem;
+    --header-height: 4rem;
+    --section-space: 5rem;
+  }
+}
+
+@media (width >= 80rem) {
+  :root {
+    --gutter: 3rem;
+    --header-height: 4.5rem;
+    --section-space: 7rem;
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentColor; we want hairlines. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-padding-top: var(--header-height);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-foreground);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   Layout primitives
+   ========================================================================== */
+
+/* Centered page container with responsive side gutters. */
+@utility container-site {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Vertical rhythm between page sections. */
+@utility section-y {
+  padding-block: var(--section-space);
+}
+
+/* Break out of a container to the full viewport width (hero imagery). */
+@utility bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Product listing grid: 2 / 3 / 4 columns, tight columns, airy rows. */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.25rem;
+  row-gap: 2.5rem;
+
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 0.5rem;
+  }
+
+  @media (width >= 80rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 3.5rem;
+  }
+}
+
+/* Neutral frame for product imagery; pair with aspect-product. */
+@utility media-frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface);
+}
+
+/* ==========================================================================
+   Typography primitives
+   ========================================================================== */
+
+@utility type-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+@utility type-headline {
+  font-size: var(--text-headline);
+  line-height: var(--text-headline--line-height);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+@utility type-title {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 500;
+}
+
+@utility type-body {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* Nav items, button text, filters, size pickers. */
+@utility type-label {
+  font-size: var(--text-xs);
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* Small kicker above headings. */
+@utility type-eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+@utility type-caption {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+@utility type-price {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Links
+   ========================================================================== */
+
+/* Inline text link: persistent hairline underline that fades on hover. */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition-property: text-decoration-color;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--ease-luxe);
+
+  &:hover {
+    text-decoration-color: transparent;
+  }
+}
+
+/* Navigation link: no underline at rest, a hairline draws in on hover. */
+@utility link-reveal {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 2px;
+  transition: background-size 350ms var(--ease-luxe);
+
+  &:hover,
+  &[aria-current="page"] {
+    background-size: 100% 1px;
+  }
+}
+
+/* ==========================================================================
+   Buttons
+   Rectangular, uppercase, tracked. Combine `btn` with one variant.
+   Variants own border-color so they never conflict with the base.
+   ========================================================================== */
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 2rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--ease-luxe);
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+@utility btn-sm {
+  min-height: 2.5rem;
+  padding-inline: 1.25rem;
+}
+
+/* Solid black: the single primary action on a view. */
+@utility btn-primary {
+  background-color: var(--color-foreground);
+  border-color: var(--color-foreground);
+  color: var(--color-background);
+
+  &:hover {
+    background-color: var(--color-ink-soft);
+    border-color: var(--color-ink-soft);
+  }
+}
+
+/* Black outline that fills on hover. */
+@utility btn-secondary {
+  background-color: transparent;
+  border-color: var(--color-border-strong);
+  color: var(--color-foreground);
+
+  &:hover {
+    background-color: var(--color-foreground);
+    color: var(--color-background);
+  }
+}
+
+/* White button for use over dark imagery. */
+@utility btn-inverse {
+  background-color: var(--color-background);
+  border-color: var(--color-background);
+  color: var(--color-foreground);
+
+  &:hover {
+    background-color: transparent;
+    color: var(--color-background);
+  }
+}
+
+/* White outline for use over dark imagery; fills white on hover. */
+@utility btn-outline-inverse {
+  background-color: transparent;
+  border-color: var(--color-background);
+  color: var(--color-background);
+
+  &:hover {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+/* Text-only action: underlined label, no box. */
+@utility btn-ghost {
+  min-height: auto;
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
+
+  &:hover {
+    text-decoration-color: transparent;
+  }
+}
